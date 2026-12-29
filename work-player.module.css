@@ -125,3 +125,8 @@
 	color: var(--amp-ink, var(--semantic-color-text-primary));
 	background: var(--amp-active, var(--semantic-color-background-fill-secondary-hover));
 }
+
+.player [role="alert"] {
+	padding: 0.25rem 0.875rem 0.65rem;
+	color: var(--semantic-color-text-primary);
+}

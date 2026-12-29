@@ -49,3 +49,50 @@ it("sets volume before play and doesn't turn browser autoplay restrictions into 
 	send("infoDelivery", { playerState: 0 });
 	assert.equal(ends, 1);
 });
+
+it("lets native playlists handle Next, automatic transitions and shuffle without double advancement", (t) => {
+	const page = new EventTarget();
+	Object.defineProperty(globalThis, "window", { value: page, configurable: true });
+
+	const commands: unknown[][] = [];
+	const contentWindow = {
+		postMessage: (payload: string) => {
+			const { func, args } = JSON.parse(payload);
+			if (func) commands.push([func, ...args]);
+		},
+	};
+	function send(event: string, info?: object) {
+		page.dispatchEvent(
+			Object.assign(new Event("message"), {
+				origin: embedOrigin,
+				source: contentWindow,
+				data: JSON.stringify({ event, info, id: "youtube-break" }),
+			}),
+		);
+	}
+	const saved = { volume: 25, muted: true, rate: 1, seconds: 0 };
+	const videos: string[] = [];
+	const link = connect(
+		{ contentWindow } as unknown as HTMLIFrameElement,
+		saved,
+		(change) => Object.assign(saved, change),
+		() => assert.fail("native advancement duplicated"),
+		undefined,
+		{ shuffle: false, onVideo: (id) => videos.push(id) },
+	);
+	t.after(link);
+	t.after(() => Reflect.deleteProperty(globalThis, "window"));
+	link.next();
+	link.setShuffle(true);
+	send("initialDelivery", { videoData: { video_id: "4czjS9h4Fpg" } });
+	send("onReady");
+	assert.deepEqual(commands.slice(-4), [["setLoop", true], ["setShuffle", true], ["nextVideo"], ["playVideo"]]);
+	send("infoDelivery", { playerState: 1, currentTime: 13 });
+	send("infoDelivery", { playerState: 0 });
+	send("infoDelivery", { playerState: 1, currentTime: 3, videoData: { video_id: "doN4t5NKW-k" } });
+	assert.deepEqual(videos, ["4czjS9h4Fpg", "doN4t5NKW-k"]);
+	assert.equal(saved.seconds, 3);
+	link.setShuffle(false);
+	link.next();
+	assert.deepEqual(commands.slice(-2), [["setShuffle", false], ["nextVideo"]]);
+});

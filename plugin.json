@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "gwm.youtubebreak",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"title": "YouTube Break",
 	"description": "A floating YouTube player that follows working Coding threads and remembers your place.",
-	"requires": ["pi.coding", "pi.preferences"]
+	"requires": ["pi.coding", "pi.preferences", "pi.auth", "pi.secrets"]
 }

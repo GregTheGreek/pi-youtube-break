@@ -1,5 +1,11 @@
 # Changes
 
+## [0.4.0]
+
+- Save and play a public or unlisted playlist, individual video, or a custom queue of YouTube links in this browser without an API key or sign-in. Rename and remove saved entries from the library.
+- Browse the starter playlist and select a queue, video or shuffle mode while idle.
+- Connect a YouTube account from the local Pi with read-only Desktop OAuth to browse owned playlists and Liked Videos. Store refresh credentials in Pi Secrets and disconnect from the library.
+
 ## [0.3.0]
 
 - Turn YouTube Break on or off for every thread with a single sidebar switch. It shares your Appearance preference and is also available in the phone drawer.

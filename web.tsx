@@ -8,12 +8,14 @@ import {
 	preferenceView,
 	usePreference,
 } from "@earendil-works/pi-roam/v1/web/preferences";
+import { LibraryButton, libraryMessages } from "./library.tsx";
+import { usePlayback } from "./playback.ts";
 import { messages, Playback, youtube } from "./plugin.ts";
 import styles from "./toggle.module.css";
 import { WorkPlayer } from "./work-player.tsx";
 
 export default defineFacet((_host, self) => {
-	self.contribute(Translations, messages.translations);
+	self.contribute(Translations, [...messages.translations, ...libraryMessages.translations]);
 	self.contribute(CodingRailSections, [
 		{ slot: "header", part: youtube.id("work-player"), order: 10, component: PlaybackControl },
 	]);
@@ -50,30 +52,46 @@ function PlaybackControl() {
 	const action = useAction();
 	const { t } = useMessages(messages);
 	const enabled = playback === "on";
+	const player = usePlayback();
 	return (
 		<>
-			<button
-				type="button"
-				role="switch"
-				aria-checked={enabled}
-				className={styles.toggle}
-				data-youtube-toggle=""
-				disabled={action.pending}
-				title={t(enabled ? "turnOff" : "turnOn")}
-				onClick={() => action.run((ctx) => setPlayback(enabled ? "off" : "on", ctx))}
-			>
-				<svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16">
-					<path
-						fill="currentColor"
-						fillRule="evenodd"
-						d="M4 1h12q4 0 4 4v6q0 4-4 4H4q-4 0-4-4V5q0-4 4-4ZM8 4.6v6.8L14 8Z"
-					/>
-				</svg>
-				<span>{t("setting")}</span>
-				<i aria-hidden="true" />
-			</button>
+			<div className={styles.row}>
+				<button
+					type="button"
+					role="switch"
+					aria-checked={enabled}
+					className={styles.toggle}
+					data-youtube-toggle=""
+					disabled={action.pending}
+					title={t(enabled ? "turnOff" : "turnOn")}
+					onClick={() => action.run((ctx) => setPlayback(enabled ? "off" : "on", ctx))}
+				>
+					<svg aria-hidden="true" width="20" height="16" viewBox="0 0 20 16">
+						<path
+							fill="currentColor"
+							fillRule="evenodd"
+							d="M4 1h12q4 0 4 4v6q0 4-4 4H4q-4 0-4-4V5q0-4 4-4ZM8 4.6v6.8L14 8Z"
+						/>
+					</svg>
+					<span>{t("setting")}</span>
+					<i aria-hidden="true" />
+				</button>
+				<LibraryButton
+					client={player.client}
+					enabled={enabled}
+					source={player.source}
+					video={player.video}
+					shuffle={player.shuffle}
+					onShuffle={player.toggleShuffle}
+					onSelect={player.select}
+					links={player.links}
+					onSave={player.saveLink}
+					onRemove={player.removeLink}
+					onPick={player.pickLink}
+				/>
+			</div>
 			{action.error ? <ErrorLine text={action.error} /> : null}
-			{enabled ? <WorkPlayer /> : null}
+			{enabled && player.ready ? <WorkPlayer playback={player} /> : null}
 		</>
 	);
 }

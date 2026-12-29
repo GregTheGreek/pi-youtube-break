@@ -1,9 +1,17 @@
+.row {
+	display: flex;
+	align-items: center;
+	gap: 0.125rem;
+	width: 100%;
+	min-width: 0;
+}
 .toggle {
 	display: flex;
-	flex: none;
+	flex: 1;
+	min-width: 0;
 	align-items: center;
 	gap: 0.55rem;
-	width: 100%;
+
 	min-height: 2.125rem;
 	padding: 0.25rem 0.5rem;
 	border: 0;

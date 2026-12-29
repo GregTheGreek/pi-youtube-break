@@ -21,6 +21,8 @@ import {
 // Test the same standalone source as a folder install. The running SDK's built-in contracts
 // must be outside the plugin tree, not below its development node_modules.
 const fixture = await mkdtemp(join(tmpdir(), "youtube-break-"));
+// Never inspect a developer’s actual Google configuration, even in unconnected tests.
+process.env.PI_YOUTUBE_CLIENT_FILE = join(fixture, "no-client.json");
 before(async () => {
 	const root = join(import.meta.dirname, "..");
 	for (const file of await readdir(root)) {
@@ -36,9 +38,10 @@ const coding = "/?app=pi.coding.app";
 async function inCoding(
 	run: (page: OpenedPage) => Promise<void>,
 	script: readonly string[] = ["The **preview** is ready."],
+	pluginFolder = fixture,
 ) {
 	const page = await openPage(
-		{ plugins: [fixture, TEST_MODEL_PROVIDER], viewport: DESKTOP, colorScheme: "dark", as: owner },
+		{ plugins: [pluginFolder, TEST_MODEL_PROVIDER], viewport: DESKTOP, colorScheme: "dark", as: owner },
 		context,
 	);
 	try {
@@ -244,3 +247,148 @@ it(
 		);
 	},
 );
+
+it(
+	"browses the starter queue while idle, remembers shuffle and starts at the selected video",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		await inCoding(
+			async ({ browser }) => {
+				await browser.click("[data-youtube-library]");
+				await browser.wait(exists("[data-youtube-setup]"));
+				await browser.click("[data-youtube-shuffle]");
+				await browser.wait(exists('[data-youtube-shuffle][aria-pressed="true"]'));
+				await browser.click('[data-youtube-playlist=""]');
+				await browser.click('[data-youtube-video="o8TssbmY-GM"]');
+				await browser.wait(`!${exists("[data-youtube-dialog]")}`);
+				assert.equal(await browser.evaluate(exists("[data-youtube-player] iframe")), null);
+				await browser.type("[data-message]", "Work");
+				await browser.click("[data-composer-send]");
+				await browser.wait(exists('[data-youtube-player] iframe[src*="o8TssbmY-GM"]'));
+				await browser.click("[data-youtube-library]");
+				await browser.wait(exists('[data-youtube-shuffle][aria-pressed="true"]'));
+				await browser.click("[data-youtube-close]");
+			},
+			[callAnswer("bash", { command: "sleep 10" }), "Done."],
+		);
+	},
+);
+it(
+	"connects with Pi sign-in, loads account pages, restores the selected queue and forgets it on disconnect",
+	{ skip: BROWSER_SKIP },
+	async (t) => {
+		const connected = await mkdtemp(join(tmpdir(), "youtube-test-account-"));
+		t.after(() => rm(connected, { recursive: true, force: true }));
+		for (const file of await readdir(fixture)) await copyFile(join(fixture, file), join(connected, file));
+		await copyFile(join(import.meta.dirname, "mock-google.ts"), join(connected, "google.server.ts"));
+		await inCoding(
+			async ({ browser }) => {
+				const click = (s: string) => browser.click(s);
+				const library = "[data-youtube-library]";
+				await click(library);
+				await click("[data-youtube-dialog] [data-providers-start]");
+				await browser.wait(exists('[data-youtube-playlist="PLone"]'));
+				await click('[data-youtube-more="playlists"]');
+				await browser.wait(exists('[data-youtube-playlist="PLtwo"]'));
+				await click('[data-youtube-playlist="likes"]');
+				await browser.wait(exists('[data-youtube-video="LikeVideo01"]'));
+				await click("[data-youtube-back]");
+				await click('[data-youtube-playlist="PLone"]');
+				await click('[data-youtube-more="videos"]');
+				await browser.wait(exists('[data-youtube-video="DemoVideo02"]'));
+				await click('[data-youtube-video="DemoVideo01"]');
+				await browser.wait(`!${exists("[data-youtube-dialog]")}`);
+				await browser.type("[data-message]", "Work");
+				await click("[data-composer-send]");
+				const playing = (id: string) => exists(`[data-youtube-player] iframe[src*="${id}"]`);
+				await browser.wait(playing("DemoVideo01"));
+				await browser.reload();
+				await browser.wait(playing("DemoVideo01"));
+				await click("[data-youtube-next]");
+				await browser.wait(playing("DemoVideo02"));
+				await click(library);
+				await click("[data-youtube-disconnect]");
+				await click("[data-youtube-confirm]");
+				await browser.wait(playing("4czjS9h4Fpg"));
+				await browser.wait(exists("[data-youtube-dialog] [data-providers-start]"));
+				assert.equal(await browser.evaluate('document.body.innerText.includes("server-only-")'), false);
+			},
+			[callAnswer("bash", { command: "sleep 25" }), "Done."],
+			connected,
+		);
+	},
+);
+it(
+	"saves a playlist with no sign-in, resumes the native selection and removes it",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		await inCoding(
+			async ({ browser: b }) => {
+				const list = "PLabc1234_aBcD-5678";
+				const open = "[data-youtube-library]";
+				const dialog = exists("[data-youtube-dialog]");
+				const frame = exists("[data-youtube-player] iframe");
+				await b.click(open);
+				await b.click("[data-youtube-add]");
+				await b.type("[data-youtube-links]", `https://www.youtube.com/playlist?list=${list}&si=tracking`);
+				await b.type("[data-youtube-name]", "Astronomy");
+				await b.click("[data-youtube-save]");
+				await b.wait(`!${dialog}`);
+				assert.equal(await b.evaluate(frame), null);
+				await b.type("[data-message]", "Some work");
+				await b.click("[data-composer-send]");
+				await b.wait(frame);
+				const url = new URL(await b.evaluate<string>(`${frame}.src`));
+				assert.equal(url.origin, "https://www.youtube-nocookie.com");
+				assert.equal(url.pathname, "/embed/videoseries");
+				assert.equal(url.searchParams.get("list"), list);
+				assert.equal(url.searchParams.has("si"), false);
+				await b.evaluate(`(()=>{
+ const f=${frame};window.originalFrame=f;
+ const send=(event,info)=>window.dispatchEvent(new MessageEvent('message',{origin:'https://www.youtube-nocookie.com',source:f.contentWindow,data:JSON.stringify({event,id:'youtube-break',info})}));
+ send('initialDelivery',{videoData:{video_id:'FirstClip01'}});send('onReady');send('infoDelivery',{playerState:1,currentTime:44});send('infoDelivery',{playerState:0});send('infoDelivery',{playerState:1,videoData:{video_id:'VideoClip02'},currentTime:0});send('infoDelivery',{currentTime:12.3});
+ })()`);
+				await b.click("[data-youtube-next]");
+				assert.ok(await b.evaluate(`window.originalFrame===${frame}`));
+				await b.reload();
+				await b.wait(frame);
+				const resumed = new URL(await b.evaluate<string>(`${frame}.src`));
+				assert.equal(resumed.pathname, "/embed/VideoClip02");
+				assert.equal(resumed.searchParams.get("list"), list);
+				assert.equal(resumed.searchParams.get("start"), "12");
+				await b.click(open);
+				await b.wait(`${exists(`[data-youtube-saved="p-${list}"]`)}?.innerText.includes('Astronomy')`);
+				await b.click(`[data-youtube-edit="p-${list}"]`);
+				await b.click("[data-youtube-remove]");
+				await b.click("[data-youtube-confirm-remove]");
+				await b.wait(`!${exists("[data-youtube-saved]")}`);
+				await b.click("[data-youtube-close]");
+				await b.wait(`${frame}?.src.includes('4czjS9h4Fpg')`);
+			},
+			[callAnswer("bash", { command: "sleep 20" }), "Done."],
+		);
+	},
+);
+it("keeps a custom video queue after reload without contacting the account API", { skip: BROWSER_SKIP }, async () => {
+	await inCoding(
+		async ({ browser: b }) => {
+			const frame = exists("[data-youtube-player] iframe");
+			await b.click("[data-youtube-library]");
+			await b.click("[data-youtube-add]");
+			await b.type(
+				"[data-youtube-links]",
+				"https://youtu.be/FirstClip01\nhttps://www.youtube.com/shorts/VideoClip02",
+			);
+			await b.click("[data-youtube-save]");
+			await b.wait(`!${exists("[data-youtube-dialog]")}`);
+			await b.type("[data-message]", "Work");
+			await b.click("[data-composer-send]");
+			await b.wait(`${frame}?.src.includes('FirstClip01')`);
+			await b.reload();
+			await b.wait(`${frame}?.src.includes('FirstClip01')`);
+			await b.click("[data-youtube-next]");
+			await b.wait(`${frame}?.src.includes('VideoClip02')`);
+		},
+		[callAnswer("bash", { command: "sleep 14" }), "Done."],
+	);
+});
