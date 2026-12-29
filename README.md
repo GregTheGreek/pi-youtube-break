@@ -2,9 +2,9 @@
 
 Watch a video while your agent works. When Pi replies, the player disappears. Open a thread that’s still working and the video picks up where you left off.
 
-[![Watch the 19-second demo: move, resize, switch threads and resume](https://raw.githubusercontent.com/GregTheGreek/pi-youtube-break/main/.github/preview.jpg)](https://github.com/GregTheGreek/pi-youtube-break/releases/download/v0.3.0/youtube-break.mp4)
+[![YouTube Break demo: the player closes when Pi replies and resumes in another active thread](.github/demo.webp)](https://github.com/GregTheGreek/pi-youtube-break/releases/download/v0.3.0/youtube-break.mp4)
 
-[Watch the 19-second demo](https://github.com/GregTheGreek/pi-youtube-break/releases/download/v0.3.0/youtube-break.mp4) · [Release notes](https://github.com/GregTheGreek/pi-youtube-break/releases/latest)
+[Download the 19-second MP4](https://github.com/GregTheGreek/pi-youtube-break/releases/download/v0.3.0/youtube-break.mp4) · [Release notes](https://github.com/GregTheGreek/pi-youtube-break/releases/latest)
 
 ## Install
 
