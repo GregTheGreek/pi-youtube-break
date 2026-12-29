@@ -1,0 +1,127 @@
+.player {
+	position: fixed;
+	z-index: 5;
+	top: 0;
+	right: 0;
+	--default-y: calc(env(safe-area-inset-top, 0px) + 3.5rem);
+	translate: clamp(100% - 100vw + 8px, var(--offset-x, -1rem), -8px)
+		clamp(env(safe-area-inset-top, 8px), var(--offset-y, var(--default-y)), 100dvh - 100% - 8px);
+	box-sizing: border-box;
+	/* Fit the available space without replacing the preferred width on a small screen. */
+	inline-size: min(
+		calc(100vw - 16px),
+		max(264px, (100dvh - 4.5rem) * 16 / 9),
+		var(--player-width, clamp(22.25rem, 44dvh, 27rem))
+	);
+	min-inline-size: 0;
+	overflow: hidden;
+	border: 1px solid var(--amp-stroke, var(--semantic-color-border-edge));
+	border-radius: 0.875rem;
+	background: var(--amp-composer, var(--semantic-color-background-surface));
+	color: var(--amp-quiet, var(--semantic-color-text-secondary));
+	font: 500 0.8125rem var(--amp-sans, var(--semantic-font-family-ui));
+	box-shadow:
+		0 8px 32px #0003,
+		0 2px 6px #0001;
+}
+
+.player header,
+.player span,
+.player header button {
+	display: flex;
+	align-items: center;
+}
+
+.player header {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	padding: 0.1875rem 0.3125rem 0.1875rem 0.875rem;
+	gap: 0.25rem;
+}
+
+.player span {
+	gap: 0.5rem;
+	margin-inline-end: auto;
+	color: var(--amp-ink, var(--semantic-color-text-primary));
+}
+
+.player span::before {
+	content: "";
+	inline-size: 0.4375rem;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	background: var(--amp-orb, var(--semantic-color-text-link));
+}
+
+.player header button {
+	border: 0;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	min-block-size: 2rem;
+	padding-inline: 0.4375rem;
+	cursor: pointer;
+}
+
+.player header button:is(:hover, :focus-visible) {
+	background: var(--amp-active, var(--semantic-color-background-fill-secondary-hover));
+	color: var(--amp-ink, var(--semantic-color-text-primary));
+}
+
+.player svg {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+.player iframe {
+	display: block;
+	border: 0;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	min-height: 200px;
+	background: black;
+}
+
+@media (max-width: 48rem) {
+	.player {
+		--default-y: calc(env(safe-area-inset-top, 0px) + 6rem);
+	}
+}
+
+/* Keep the handles outside YouTube's controls. */
+.grips {
+	display: flex;
+	justify-content: space-between;
+	height: 1rem;
+}
+.player .grips button {
+	display: grid;
+	place-items: center;
+	touch-action: none;
+	cursor: nesw-resize;
+	color: var(--amp-quiet, var(--semantic-color-text-secondary));
+	width: 2rem;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+.player .grips button::before {
+	content: "";
+	width: 0.875rem;
+	height: 0.5rem;
+	background: repeating-linear-gradient(45deg, transparent 0 2px, currentColor 2px 3px);
+	mask-image: linear-gradient(45deg, black 52%, transparent 52%);
+}
+.player .grips button:last-child {
+	cursor: nwse-resize;
+}
+.player .grips button:last-child::before {
+	transform: scaleX(-1);
+}
+.player .grips button:is(:hover, :focus-visible) {
+	color: var(--amp-ink, var(--semantic-color-text-primary));
+	background: var(--amp-active, var(--semantic-color-background-fill-secondary-hover));
+}

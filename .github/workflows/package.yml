@@ -1,0 +1,27 @@
+name: Publish to GitHub Packages
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@gregthegreek'
+          package-manager-cache: false
+      - name: Check release version
+        run: |
+          node -e 'const {version} = require("./package.json"); if ("v" + version !== process.env.GITHUB_REF_NAME || require("./plugin.json").version !== version) process.exit(1)'
+      - run: npm publish --ignore-scripts --registry=https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

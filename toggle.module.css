@@ -1,0 +1,70 @@
+.toggle {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.55rem;
+	width: 100%;
+	min-height: 2.125rem;
+	padding: 0.25rem 0.5rem;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	font: 500 0.875rem / 1.3 var(--semantic-font-family-ui);
+	text-align: start;
+	color: var(--semantic-color-text-secondary);
+	cursor: pointer;
+}
+.toggle:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+.toggle:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+.toggle > svg {
+	flex: none;
+}
+.toggle[aria-checked="true"] {
+	color: var(--semantic-color-text-primary);
+}
+.toggle[aria-checked="true"] svg {
+	color: light-dark(#c7382a, #ff8075);
+}
+.toggle > i {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	flex: none;
+	width: 2rem;
+	height: 1.125rem;
+	border-radius: 1rem;
+	background: var(--semantic-color-border-primary);
+	padding: 0.15625rem;
+}
+.toggle > i::after {
+	content: "";
+	width: 0.8125rem;
+	height: 0.8125rem;
+	border-radius: 50%;
+	background: white;
+}
+.toggle[aria-checked="true"] i {
+	justify-content: flex-end;
+	background: light-dark(#c7382a, #ff8075);
+}
+.toggle[aria-checked="true"] i::after {
+	background: light-dark(white, #151818);
+}
+@media (pointer: coarse) {
+	.toggle {
+		min-height: 2.75rem;
+	}
+}
+@media (forced-colors: active) {
+	.toggle > i {
+		outline: 1px solid ButtonText;
+	}
+	.toggle > i::after {
+		background: ButtonText;
+	}
+}
